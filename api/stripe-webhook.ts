@@ -14,6 +14,17 @@ function threeYearsFromToday(): string {
   return d.toISOString().slice(0, 10)
 }
 
+// Stripe signs the exact raw bytes; disable Vercel's body parser so we can read them.
+export const config = { api: { bodyParser: false } }
+
+async function readRawBody(req: VercelRequest): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  for await (const chunk of req) {
+    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
@@ -27,11 +38,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const stripe = new Stripe(secret, { apiVersion: '2024-06-20' })
   const sig = req.headers['stripe-signature'] as string
-  const rawBody =
-    typeof req.body === 'string' ? req.body : JSON.stringify(req.body)
 
   let event: Stripe.Event
   try {
+    const rawBody = await readRawBody(req)
     event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret)
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Invalid signature'
@@ -74,6 +84,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const supabase = getServiceSupabase()
+
+  // Stripe retries webhooks: skip if this session already produced a voucher.
+  const { data: existingVoucher } = await supabase
+    .from('gift_vouchers')
+    .select('id')
+    .eq('stripe_session_id', session.id)
+    .maybeSingle()
+  if (existingVoucher) return res.status(200).json({ received: true, duplicate: true })
 
   const expiryDate = threeYearsFromToday()
 
