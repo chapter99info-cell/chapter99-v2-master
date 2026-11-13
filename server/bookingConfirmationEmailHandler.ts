@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { Resend } from 'resend'
+import { reserveDailySend, resolveNotifyTarget } from './notifyGuard'
 import { RECEIPTS_FROM } from './emailConstants'
 import {
   buildBookingConfirmationHTML,
@@ -15,23 +16,37 @@ export async function POST_bookingConfirmationEmail(req: VercelRequest, res: Ver
     return res.status(500).json({ error: 'RESEND_API_KEY is not configured' })
   }
 
-  const body = req.body as Partial<BookingConfirmationEmailPayload>
-  if (!body.to?.trim()) {
-    return res.status(400).json({ error: 'Missing recipient email' })
+  const body = req.body as Partial<BookingConfirmationEmailPayload> & {
+    shopId?: string
+    bookingId?: string
+    clientId?: string
   }
-  if (!body.clientName?.trim() || !body.serviceName?.trim() || !body.shopName?.trim()) {
+  if (!body.shopId?.trim() || (!body.bookingId && !body.clientId)) {
+    return res.status(400).json({ error: 'shopId and bookingId or clientId required' })
+  }
+  const target = await resolveNotifyTarget({
+    shopId: body.shopId,
+    bookingId: body.bookingId,
+    clientId: body.clientId,
+  })
+  if (!target) return res.status(404).json({ error: 'Booking or client not found' })
+  if (!target.clientEmail) return res.status(400).json({ error: 'Client has no email' })
+  if (!body.serviceName?.trim()) {
     return res.status(400).json({ error: 'Missing booking details' })
+  }
+  if (!(await reserveDailySend(target.shopId, 'email'))) {
+    return res.status(429).json({ error: 'Daily email limit reached for this shop' })
   }
 
   const payload: BookingConfirmationEmailPayload = {
-    to: body.to.trim(),
-    clientName: body.clientName.trim(),
+    to: target.clientEmail,
+    clientName: target.clientName,
     serviceName: body.serviceName.trim(),
     durationMin: Number(body.durationMin) || 0,
     date: body.date?.trim() || '',
     time: body.time?.trim() || '',
     therapistLabel: body.therapistLabel?.trim() || 'No preference',
-    shopName: body.shopName.trim(),
+    shopName: target.shopName,
     shopAddress: body.shopAddress?.trim(),
     shopPhone: body.shopPhone?.trim(),
     shopEmail: body.shopEmail?.trim(),

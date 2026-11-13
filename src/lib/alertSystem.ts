@@ -227,16 +227,9 @@ export async function sendAlertNotifications(
     `🔴 ${a.title}: ${a.message}`
   ).join('\n')
 
-  await fetch('/api/sms', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      to: ownerPhone,
-      shopId,
-      priority: 'normal',
-      message: `Chapter99 Alert:\n${msg}\n\nLogin to manage: chapter99.com.au/admin`,
-    }),
-  })
+  // Owner alert SMS is sent server-side (api/cron/alerts); /api/sms no longer accepts free text.
+  void ownerPhone
+  void msg
 }
 
 // ── Vercel Cron: runs daily at 8am ───────────────────────────

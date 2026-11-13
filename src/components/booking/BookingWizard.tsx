@@ -391,6 +391,7 @@ export default function BookingWizard({
     const ownerEmail = resolveShopNotificationEmail(shop)
     if (ownerEmail) {
       void sendOwnerBookingNotificationEmail({
+        shopId,
         to: ownerEmail,
         clientName: client.name.trim(),
         clientPhone: client.phone.trim() || undefined,
@@ -408,6 +409,8 @@ export default function BookingWizard({
 
     if (email) {
       void sendBookingConfirmationEmail({
+        shopId,
+        bookingId,
         to: email,
         clientName: client.name.trim(),
         serviceName: svc.name_en,

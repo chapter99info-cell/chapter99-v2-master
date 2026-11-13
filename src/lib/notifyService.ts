@@ -16,16 +16,17 @@ interface NotifyPayload {
 }
 
 // Send SMS via Twilio (shop-gated)
+// Server resolves the recipient and builds the text; the client only names the kind + booking/client.
 export async function sendSMS(
-  to: string,
-  message: string,
   shopId: string,
-  priority: 'critical' | 'normal' | 'low' = 'normal'
+  kind: 'booking_confirmation' | 'receipt_thanks',
+  ids: { bookingId?: string; clientId?: string }
 ): Promise<boolean> {
+  if (!ids.bookingId && !ids.clientId) return false
   const res = await fetch('/api/sms', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to, message, shopId, priority }),
+    body: JSON.stringify({ shopId, kind, ...ids }),
   })
   const data = (await res.json().catch(() => ({}))) as { skipped?: boolean; success?: boolean }
   if (data.skipped) return false
@@ -53,6 +54,8 @@ export async function sendReceiptEmail(
       to,
       subject: `Your receipt from ${shopName}`,
       shopName,
+      shopId: tx.shopId,
+      bookingId: tx.bookingId,
       transaction: tx,
       pdfBase64: attachment,
       emailKind: 'receipt' as const,
@@ -149,6 +152,8 @@ export async function sendHealthFundEmail(
       to,
       subject: `Health Fund Receipt - ${shopName} ${tx.id}`,
       shopName,
+      shopId: tx.shopId,
+      bookingId: tx.bookingId,
       transaction: { ...tx, healthFundIssued: true },
       pdfBase64: attachment,
       emailKind: 'health_fund' as const,
@@ -211,6 +216,8 @@ export async function sendHealthFundEmail(
 }
 
 export interface OwnerBookingNotificationRequest {
+  /** Ignored by the server (owner address is looked up from shopId + bookingId). */
+  shopId: string
   to: string
   clientName: string
   clientPhone?: string
@@ -291,6 +298,9 @@ export async function sendBookingNotifications(
 }
 
 export interface BookingConfirmationEmailRequest {
+  /** Server looks up the recipient from shopId + bookingId; `to` is only a client-side presence check. */
+  shopId: string
+  bookingId: string
   to: string
   clientName: string
   serviceName: string
@@ -333,6 +343,8 @@ export async function sendBookingConfirmationEmail(
 }
 
 export interface GiftVoucherEmailRequest {
+  /** Server looks up the recipient from the stored voucher (shopId + voucherCode). */
+  shopId: string
   to: string
   buyerName: string
   voucherCode: string

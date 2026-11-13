@@ -1,5 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { Resend } from 'resend'
+import { getServiceSupabase } from './supabaseServer'
+import { reserveDailySend } from './notifyGuard'
 import { VOUCHERS_FROM } from './emailConstants'
 import {
   buildGiftVoucherEmailHTML,
@@ -15,22 +17,37 @@ export async function POST_giftVoucherEmail(req: VercelRequest, res: VercelRespo
     return res.status(500).json({ error: 'RESEND_API_KEY is not configured' })
   }
 
-  const body = req.body as Partial<GiftVoucherEmailPayload>
+  const body = req.body as Partial<GiftVoucherEmailPayload> & { shopId?: string }
 
-  if (!body.to?.trim()) {
-    return res.status(400).json({ error: 'Missing recipient email' })
+  if (!body.shopId?.trim() || !body.voucherCode?.trim()) {
+    return res.status(400).json({ error: 'shopId and voucherCode required' })
   }
-  if (!body.voucherCode?.trim() || !body.shopName?.trim()) {
-    return res.status(400).json({ error: 'Missing voucher or shop details' })
+
+  // Recipient, amount and expiry come from the stored voucher, not the request.
+  const shopId = body.shopId.trim()
+  const sb = getServiceSupabase()
+  const { data: voucher } = await sb
+    .from('gift_vouchers')
+    .select('original_amount, expiry_date, buyer_name, buyer_email, recipient_email')
+    .eq('shop_id', shopId)
+    .eq('code', body.voucherCode.trim())
+    .maybeSingle()
+  const to = String(voucher?.recipient_email || voucher?.buyer_email || '').trim()
+  if (!voucher || !to) {
+    return res.status(404).json({ error: 'Voucher not found or has no email' })
+  }
+  const { data: shop } = await sb.from('shops').select('name').eq('id', shopId).maybeSingle()
+  if (!(await reserveDailySend(shopId, 'email'))) {
+    return res.status(429).json({ error: 'Daily email limit reached for this shop' })
   }
 
   const payload: GiftVoucherEmailPayload = {
-    to: body.to.trim(),
-    buyerName: body.buyerName?.trim() || 'Guest',
+    to,
+    buyerName: String(voucher.buyer_name || '').trim() || 'Guest',
     voucherCode: body.voucherCode.trim(),
-    amount: Number(body.amount) || 0,
-    expiryDate: body.expiryDate ?? '',
-    shopName: body.shopName.trim(),
+    amount: Number(voucher.original_amount) || 0,
+    expiryDate: String(voucher.expiry_date ?? ''),
+    shopName: String(shop?.name ?? 'Chapter99'),
     shopAddress: body.shopAddress?.trim() ?? '',
     shopPhone: body.shopPhone?.trim() ?? '',
     shopEmail: body.shopEmail?.trim(),

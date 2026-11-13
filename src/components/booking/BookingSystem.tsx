@@ -12,7 +12,7 @@ import {
   type DayBooking,
 } from '../../lib/bookingAvailability'
 import { fetchShop, resolveShopNotificationEmail } from '../../lib/shopService'
-import { sendOwnerBookingNotificationEmail } from '../../lib/notifyService'
+import { sendOwnerBookingNotificationEmail, sendSMS } from '../../lib/notifyService'
 
 type BookingSource = 'online' | 'walkin' | 'phone'
 type BookingStep = 'service' | 'datetime' | 'preferences' | 'confirm' | 'done'
@@ -231,14 +231,7 @@ export default function BookingSystem({ shopId, mode = 'online', onComplete }: B
     if (!error && booking) {
       // Send SMS confirmation
       if (form.clientPhone) {
-        await fetch('/api/sms', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: form.clientPhone,
-            message: `Hi ${form.clientName}! Your booking is confirmed for ${form.date} at ${form.time}. We look forward to seeing you!`,
-          }),
-        })
+        await sendSMS(shopId, 'booking_confirmation', { bookingId: booking.id })
       }
 
       const shop = await fetchShop(shopId)
@@ -251,6 +244,7 @@ export default function BookingSystem({ shopId, mode = 'online', onComplete }: B
           year: 'numeric',
         })
         void sendOwnerBookingNotificationEmail({
+          shopId,
           to: ownerEmail,
           clientName: form.clientName.trim(),
           clientPhone: form.clientPhone.trim() || undefined,

@@ -23,7 +23,7 @@ import { VOUCHER_PRESET_AMOUNTS } from '../../types/giftVoucher'
 import type { GiftVoucher, ValidatedVoucher } from '../../types/giftVoucher'
 import { printReceipt } from '../../lib/thermalPrinter'
 import { downloadHealthFundPDF } from '../../lib/healthFundPDF'
-import { sendSMS, SMS, sendGiftVoucherEmail } from '../../lib/notifyService'
+import { sendSMS, sendGiftVoucherEmail } from '../../lib/notifyService'
 import { sendReviewRequestAfterCheckout } from '../../lib/reviewRequestService'
 import { deductInventoryForSale } from '../../lib/inventoryService'
 import { getSyncStatus, startSyncListener } from '../../lib/syncService'
@@ -447,6 +447,7 @@ export default function POSPage({ loginPin }: POSPageProps = {}) {
       const buyerEmail = sellBuyerEmail.trim()
       if (buyerEmail) {
         const emailResult = await sendGiftVoucherEmail({
+          shopId: shop.id,
           to: buyerEmail,
           buyerName: sellBuyerName,
           voucherCode: voucher.code,
@@ -568,12 +569,7 @@ export default function POSPage({ loginPin }: POSPageProps = {}) {
       }
 
       if (clientPhone && can('sms')) {
-        await sendSMS(
-          clientPhone,
-          SMS.receiptConfirm(shop.name, formatAUD(payment.total)),
-          shopId,
-          'normal'
-        )
+        await sendSMS(shopId, 'receipt_thanks', { bookingId: tx.bookingId })
       }
 
       if (clientEmail.trim()) {

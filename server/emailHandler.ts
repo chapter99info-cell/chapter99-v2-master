@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { Resend } from 'resend'
 import type { Transaction } from '../src/types/pos'
+import { reserveDailySend, resolveNotifyTarget } from './notifyGuard'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 
@@ -13,14 +14,24 @@ export async function POST_email(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'RESEND_API_KEY is not configured' })
   }
 
-  const { to, subject, shopName, transaction: tx, pdfBase64, emailKind } = req.body as {
-    to: string
-    subject: string
-    shopName: string
+  // `to`, `subject` and `shopName` from the client are ignored: recipient comes from the DB.
+  const { shopId, bookingId, clientId, transaction: tx, pdfBase64, emailKind } = req.body as {
+    shopId?: string
+    bookingId?: string
+    clientId?: string
     transaction: Transaction
     pdfBase64?: string
     emailKind?: 'receipt' | 'health_fund'
   }
+
+  if (!tx?.id) return res.status(400).json({ error: 'transaction required' })
+  if (!shopId?.trim() || (!bookingId && !clientId)) {
+    return res.status(400).json({ error: 'shopId and bookingId or clientId required' })
+  }
+  const target = await resolveNotifyTarget({ shopId, bookingId, clientId })
+  if (!target) return res.status(404).json({ error: 'Booking or client not found' })
+  const to = target.clientEmail
+  const shopName = target.shopName
 
   const kind = emailKind === 'health_fund' ? 'health_fund' : 'receipt'
   const attachments = pdfBase64
@@ -35,10 +46,17 @@ export async function POST_email(req: VercelRequest, res: VercelResponse) {
       ]
     : []
 
-  if (!to?.trim()) {
+  if (!to) {
     console.warn('[api/email] missing recipient')
     return res.status(400).json({ error: 'Recipient email is required' })
   }
+  if (!(await reserveDailySend(target.shopId, 'email'))) {
+    return res.status(429).json({ error: 'Daily email limit reached for this shop' })
+  }
+  const subject =
+    kind === 'health_fund'
+      ? `Your health fund receipt from ${shopName}`
+      : `Your receipt from ${shopName}`
 
   try {
     const result = await resend.emails.send({

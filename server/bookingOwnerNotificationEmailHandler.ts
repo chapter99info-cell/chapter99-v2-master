@@ -7,6 +7,8 @@ import {
   type OwnerBookingNotificationPayload,
 } from './bookingOwnerNotificationEmailTemplate'
 
+import { reserveDailySend, resolveNotifyTarget } from './notifyGuard'
+
 const FROM = 'Chapter99 Bookings <onboarding@resend.dev>'
 
 export async function POST_ownerBookingNotificationEmail(
@@ -19,27 +21,34 @@ export async function POST_ownerBookingNotificationEmail(
     return res.status(500).json({ error: 'RESEND_API_KEY is not configured' })
   }
 
-  const body = req.body as Partial<OwnerBookingNotificationPayload>
-  if (!body.to?.trim()) {
-    return res.status(400).json({ error: 'Missing recipient email' })
+  const body = req.body as Partial<OwnerBookingNotificationPayload> & { shopId?: string }
+  if (!body.shopId?.trim() || !body.bookingId?.trim()) {
+    return res.status(400).json({ error: 'shopId and bookingId required' })
   }
-  if (!body.clientName?.trim() || !body.serviceName?.trim() || !body.shopName?.trim()) {
+  const target = await resolveNotifyTarget({ shopId: body.shopId, bookingId: body.bookingId })
+  if (!target) return res.status(404).json({ error: 'Booking not found' })
+  const ownerEmail = target.notificationEmail || target.shopEmail
+  if (!ownerEmail) return res.status(400).json({ error: 'Shop has no notification email' })
+  if (!body.serviceName?.trim()) {
     return res.status(400).json({ error: 'Missing booking details' })
+  }
+  if (!(await reserveDailySend(target.shopId, 'email'))) {
+    return res.status(429).json({ error: 'Daily email limit reached for this shop' })
   }
 
   const payload: OwnerBookingNotificationPayload = {
-    to: body.to.trim(),
-    clientName: body.clientName.trim(),
-    clientPhone: body.clientPhone?.trim(),
-    clientEmail: body.clientEmail?.trim(),
+    to: ownerEmail,
+    clientName: target.clientName,
+    clientPhone: target.clientPhone || undefined,
+    clientEmail: target.clientEmail || undefined,
     serviceName: body.serviceName.trim(),
     durationMin: Number(body.durationMin) || 0,
     date: body.date?.trim() || '',
     time: body.time?.trim() || '',
     therapistLabel: body.therapistLabel?.trim(),
-    shopName: body.shopName.trim(),
+    shopName: target.shopName,
     source: body.source?.trim(),
-    bookingId: body.bookingId?.trim(),
+    bookingId: body.bookingId.trim(),
   }
 
   try {
