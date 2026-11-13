@@ -8,9 +8,9 @@ import {
   buildGiftVoucherEmailText,
 } from '../server/giftVoucherEmailTemplate'
 
-function oneYearFromToday(): string {
+function threeYearsFromToday(): string {
   const d = new Date()
-  d.setFullYear(d.getFullYear() + 1)
+  d.setFullYear(d.getFullYear() + 3) // ACL minimum 3 years
   return d.toISOString().slice(0, 10)
 }
 
@@ -75,7 +75,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const supabase = getServiceSupabase()
 
-  const expiryDate = oneYearFromToday()
+  const expiryDate = threeYearsFromToday()
 
   const { data: voucher, error: insertErr } = await supabase
     .from('gift_vouchers')

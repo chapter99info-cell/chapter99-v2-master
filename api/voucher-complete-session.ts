@@ -20,9 +20,9 @@ import {
 import { VOUCHERS_FROM } from '../server/emailConstants'
 import { withJsonApi } from '../server/jsonApi'
 
-function oneYearFromToday(): string {
+function threeYearsFromToday(): string {
   const d = new Date()
-  d.setFullYear(d.getFullYear() + 1)
+  d.setFullYear(d.getFullYear() + 3) // ACL minimum 3 years
   return d.toISOString().slice(0, 10)
 }
 
@@ -90,7 +90,7 @@ async function voucherCompleteHandler(req: VercelRequest, res: VercelResponse) {
       return sendJsonError(res, 400, 'Invalid checkout session')
     }
 
-    const expiryDate = oneYearFromToday()
+    const expiryDate = threeYearsFromToday()
 
     const { data: voucher, error: insertErr } = await supabase
       .from('gift_vouchers')
