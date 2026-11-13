@@ -1,5 +1,5 @@
 // Chapter99 V4 — Phase 7
-// Add New Shop Modal (PIN 3501)
+// Add New Shop Modal (PIN-protected)
 // Creates shop in Supabase + generates config JSON
 
 import { useState } from 'react'
@@ -22,7 +22,7 @@ export default function AddShopModal({ onClose, onSaved }: AddShopModalProps) {
     abn: '',
     plan: 'growth' as ShopPlan,
     domain: '',
-    ownerPin: '9999',
+    ownerPin: '',
     providerName: '',
     providerNumber: '',
     theme: 'theme-elegant',
@@ -169,7 +169,7 @@ export default function AddShopModal({ onClose, onSaved }: AddShopModalProps) {
                 email: form.email,
                 providerName: form.providerName,
                 providerNumber: form.providerNumber,
-                pins: { staff: '1111', cashier: '4444', owner: '9999' },
+                pins: { staff: '(set per shop)', cashier: '(set per shop)', owner: '(set per shop)' },
                 settings: {
                   gst: 0.10,
                   cardSurcharge: 0.015,

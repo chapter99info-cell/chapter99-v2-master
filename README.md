@@ -71,7 +71,7 @@ supabase/006_trip2talk_seed.sql   ← sample tour + guide content
 ```
 
 **Trip2Talk client routes:** `/onboard`, `/app`, `/app/social`, `/app/packing`, `/app/trip`  
-**Staff PIN:** `/` (PIN gate) → `1111` guide, `4444` cashier, `9999` owner  
+**Staff PIN:** `/` (PIN gate) → staff, cashier and owner PINs are set per shop (never commit real PINs)  
 **Chapter99 spa staff (legacy):** `/chapter99/staff/*`
 
 **Legacy / incremental migrations:** numbered files in `supabase/` (e.g. `21`, `22`, `28`–`31`) are still used for upgrades on existing databases; the `001`–`003` bundle is for a new empty project only.
@@ -137,10 +137,10 @@ git push origin main
 
 | PIN | Level | Access |
 |-----|-------|--------|
-| `1111` | Staff | Own queue + briefing only |
-| `4444` | Cashier | POS + Booking + Add/Edit staff |
-| `9999` | Owner | Everything + Delete staff |
-| `3501` | Super Admin | All shops + Proposals + MRR |
+| (per-shop PIN) | Staff | Own queue + briefing only |
+| (per-shop PIN) | Cashier | POS + Booking + Add/Edit staff |
+| (per-shop PIN) | Owner | Everything + Delete staff |
+| (per-owner PIN) | Super Admin | All shops + Proposals + MRR |
 
 ---
 

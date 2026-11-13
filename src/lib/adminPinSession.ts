@@ -1,4 +1,3 @@
-export const ADMIN_PIN = '2605'
 export const ADMIN_STORAGE_KEY = 't2t_admin'
 const SESSION_MS = 24 * 60 * 60 * 1000
 

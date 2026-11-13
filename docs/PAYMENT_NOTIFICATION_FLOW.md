@@ -17,7 +17,7 @@
 3. `send-trip-receipt`:
    - Resend email to `client_email` (from `crm_clients.client_email`)
    - Web Push to all rows in `push_notifications`
-4. Staff on `/staff` (PIN 1111):
+4. Staff on `/staff` (staff PIN):
    - Enable push once → saves subscription
    - Realtime `INSERT` on `tour_bookings` refreshes manifest + shows FB copy box
 
@@ -48,7 +48,7 @@ npx supabase functions deploy send-trip-receipt --project-ref rvcwprxnqwscgjusmj
 
 ### 5. Staff device
 
-- Open Guide dashboard (`/staff`, PIN `1111`)
+- Open Guide dashboard (`/staff`, staff PIN)
 - Tap **Enable push notifications**
 - Allow browser permission
 - Add to Home Screen (PWA) on phone for alerts when app is closed

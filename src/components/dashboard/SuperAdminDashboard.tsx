@@ -1,5 +1,5 @@
 // Chapter99 V4 — Phase 7
-// Super Admin Dashboard (PIN 3501)
+// Super Admin Dashboard (PIN-protected)
 // Full overview of all shops, MRR, alerts, proposals
 
 import { useState, useEffect, lazy, Suspense, type ReactNode } from 'react'
@@ -89,7 +89,7 @@ export default function SuperAdminDashboard() {
           <span className="mrr-display">
             MRR: {mrr ? formatAUD(mrr.total) : '—'}
           </span>
-          <span className="pin-display">PIN 3501 ✓</span>
+          <span className="pin-display">PIN ✓</span>
         </div>
       </div>
 
@@ -527,10 +527,10 @@ function SettingsTab() {
       <div className="section-card">
         <div className="section-title">PIN Management</div>
         <div className="settings-list">
-          <SettingRow label="Staff PIN" value="1111" />
-          <SettingRow label="Cashier PIN" value="4444" />
-          <SettingRow label="Owner PIN" value="9999" />
-          <SettingRow label="Super Admin PIN" value="3501 (You)" />
+          <SettingRow label="Staff PIN" value="Set per shop" />
+          <SettingRow label="Cashier PIN" value="Set per shop" />
+          <SettingRow label="Owner PIN" value="Set per shop" />
+          <SettingRow label="Super Admin PIN" value="Set by owner" />
         </div>
       </div>
     </div>
