@@ -1,7 +1,6 @@
+// Locked 2026-11-27 (Chapter99 audit F2). Real email/SMS will move to the V4 app with staff JWT.
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { POST_sms } from '../server/smsHandler'
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method === 'POST') return POST_sms(req, res)
-  return res.status(405).json({ error: 'Method not allowed' })
+export default async function handler(_req: VercelRequest, res: VercelResponse) {
+  return res.status(410).json({ error: 'SMS sending is disabled on this host' })
 }
