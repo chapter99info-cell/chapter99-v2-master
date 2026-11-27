@@ -124,24 +124,40 @@ export default function App() {
     setLoading(true)
     setError('')
 
-    const { data } = await supabase.rpc('verify_pin', {
-      p_shop_id: shopId,
-      p_pin: pinToVerify,
-    })
-
-    setLoading(false)
-
-    if (data?.success) {
-      setSession({
-        level: data.level,
-        staffId: data.staffId,
-        staffName: data.staffName,
-        pin: pinToVerify,
+    try {
+      const res = await fetch('/api/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ shop_id: shopId, pin: pinToVerify }),
       })
+      const data = (await res.json().catch(() => null)) as {
+        success?: boolean
+        level?: PINLevel
+        staffId?: string
+        staffName?: string
+        error?: string
+      } | null
+      const level = data?.level
+      if (
+        data?.success &&
+        (level === 'staff' || level === 'cashier' || level === 'owner' || level === 'super_admin')
+      ) {
+        setSession({
+          level,
+          staffId: data.staffId,
+          staffName: data.staffName,
+          pin: pinToVerify,
+        })
+        setPin('')
+      } else {
+        setError(data?.error || 'Invalid PIN. Please try again.')
+        setPin('')
+      }
+    } catch {
+      setError('Could not verify PIN. Check your connection and try again.')
       setPin('')
-    } else {
-      setError('Invalid PIN. Please try again.')
-      setPin('')
+    } finally {
+      setLoading(false)
     }
   }, [shopId])
 

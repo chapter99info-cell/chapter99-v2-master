@@ -11,6 +11,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/verify-pin",
+      "destination": "/api/email?action=verify-pin"
+    },
+    {
       "source": "/((?!api/|downloads/).*)",
       "destination": "/index.html"
     }

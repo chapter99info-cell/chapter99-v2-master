@@ -3,6 +3,7 @@ import { POST_bookingConfirmationEmail } from '../server/bookingConfirmationEmai
 import { POST_ownerBookingNotificationEmail } from '../server/bookingOwnerNotificationEmailHandler'
 import { POST_email } from '../server/emailHandler'
 import { POST_giftVoucherEmail } from '../server/giftVoucherEmailHandler'
+import verifyPinHandler from '../server/verifyPinHandler'
 
 type EmailKind =
   | 'receipt'
@@ -12,6 +13,9 @@ type EmailKind =
   | 'gift_voucher'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const action = Array.isArray(req.query.action) ? req.query.action[0] : req.query.action
+  if (action === 'verify-pin') return verifyPinHandler(req, res)
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
